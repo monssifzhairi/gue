@@ -83,7 +83,7 @@ export default function Navbar() {
         }`}
       >
         <nav
-          className="bg-obsidian/98 backdrop-blur-md border-t border-gold/15 px-5 pt-2 pb-5 space-y-1"
+          className="bg-obsidian/95 backdrop-blur-md border-t border-gold/15 px-5 pt-2 pb-5 space-y-1"
           aria-label="قائمة الجوال"
         >
           {NAV_LINKS.map((link) => (

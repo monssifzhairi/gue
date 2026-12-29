@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { X, ZoomIn } from 'lucide-react';
 import Reveal from './Reveal';
 import { GAME_CARDS } from '../data/assets';
@@ -19,6 +19,23 @@ export default function ProductShowcase() {
       ? GAME_CARDS
       : GAME_CARDS.filter((card) => card.category === activeFilter);
 
+  useEffect(() => {
+    if (!selectedCard) return;
+
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') setSelectedCard(null);
+    };
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    document.addEventListener('keydown', onKeyDown);
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [selectedCard]);
+
   return (
     <section id="showcase" className="relative py-20 sm:py-28 bg-charcoal">
       <div className="gold-rule absolute top-0 inset-x-0" />
@@ -35,15 +52,14 @@ export default function ProductShowcase() {
             </h2>
           </div>
 
-          <div className="flex flex-wrap gap-2" role="tablist" aria-label="تصفية البطاقات">
+          <div className="flex flex-wrap gap-2" role="group" aria-label="تصفية البطاقات">
             {FILTERS.map((filter) => {
               const isActive = activeFilter === filter.id;
               return (
                 <button
                   key={filter.id}
                   type="button"
-                  role="tab"
-                  aria-selected={isActive}
+                  aria-pressed={isActive}
                   onClick={() => setActiveFilter(filter.id)}
                   className={`px-5 py-2 rounded-full text-sm font-bold transition-all ${
                     isActive
