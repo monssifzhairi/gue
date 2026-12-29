@@ -1,341 +1,96 @@
-import { useState } from 'react';
-import { AlertCircle, MessageCircle, RotateCcw, ShieldCheck } from 'lucide-react';
+import { MessageCircle } from 'lucide-react';
 import Reveal from './Reveal';
-import { ORDER_CONFIG } from '../data/assets';
+import { GAME_CARDS, HERO_BG, ORDER_CONFIG } from '../data/assets';
 
-const INITIAL_FORM = {
-  fullName: '',
-  phone: '',
-  city: '',
-  quantity: '1',
-  notes: '',
-};
-
-function validate(data) {
-  const errors = {};
-
-  if (!data.fullName.trim()) {
-    errors.fullName = 'الرجاء إدخال الاسم الكامل.';
-  } else if (data.fullName.trim().length < 3) {
-    errors.fullName = 'الاسم الكامل قصير جداً، تحقق من الإدخال.';
-  }
-
-  const digits = data.phone.replace(/[^\d]/g, '');
-  if (!data.phone.trim()) {
-    errors.phone = 'الرجاء إدخال رقم الهاتف.';
-  } else if (digits.length < 9) {
-    errors.phone = 'رقم الهاتف غير مكتمل، أدخل رقماً صحيحاً.';
-  }
-
-  if (!data.city.trim()) {
-    errors.city = 'الرجاء إدخال المدينة.';
-  }
-
-  const qty = Number(data.quantity);
-  if (!data.quantity || Number.isNaN(qty)) {
-    errors.quantity = 'الرجاء تحديد عدد النسخ.';
-  } else if (!Number.isInteger(qty) || qty < 1) {
-    errors.quantity = 'عدد النسخ يجب أن يكون 1 على الأقل.';
-  } else if (qty > 99) {
-    errors.quantity = 'للطلبات الكبيرة تواصل معنا عبر واتساب.';
-  }
-
-  return errors;
-}
+const WHATSAPP_ORDER_MESSAGE =
+  'السلام عليكم، مرحبا بكم، بغيت نطلب لعبة GUESS ⚽\n\n' +
+  'المرجو تزويدي بتفاصيل اللعبة، الثمن وطريقة التوصيل.\n\n' +
+  'شكراً لكم.';
 
 /**
- * Builds the WhatsApp order URL with a pre-filled Arabic (Darija) message.
- * The customer still presses "Send" inside WhatsApp — nothing is sent automatically.
+ * Builds the direct WhatsApp order URL with the pre-filled GUESS message.
+ * Clicking the CTA opens WhatsApp with the message ready in the chat.
  */
-export function buildWhatsAppUrl(data) {
-  const lines = [
-    'السلام عليكم، بغيت نطلب لعبة GUESS ⚽',
-    '',
-    `الاسم: ${data.fullName.trim()}`,
-    '',
-    `رقم الهاتف: ${data.phone.trim()}`,
-    '',
-    `المدينة: ${data.city.trim()}`,
-    '',
-    `عدد النسخ: ${data.quantity}`,
-    '',
-    `ملاحظات إضافية: ${data.notes.trim() || 'لا يوجد'}`,
-    '',
-    'المرجو تأكيد الطلب وإخباري بتفاصيل التوصيل.',
-    '',
-    'شكراً لكم.',
-  ];
-
+export function buildWhatsAppUrl() {
   return `https://wa.me/${ORDER_CONFIG.whatsappNumber}?text=${encodeURIComponent(
-    lines.join('\n')
+    WHATSAPP_ORDER_MESSAGE
   )}`;
 }
 
-const inputBase =
-  'w-full rounded-xl bg-obsidian border px-4 py-3.5 text-ivory placeholder:text-ivory/35 focus:outline-none focus:ring-1 transition-colors';
-
 export default function OrderSection() {
-  const [formData, setFormData] = useState(INITIAL_FORM);
-  const [errors, setErrors] = useState({});
-  const [submittedData, setSubmittedData] = useState(null);
-
-  const handleChange = (e) => {
-    const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
-    setErrors((prev) => (prev[name] ? { ...prev, [name]: undefined } : prev));
-  };
-
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    const nextErrors = validate(formData);
-    setErrors(nextErrors);
-
-    if (Object.keys(nextErrors).length > 0) {
-      const firstError = Object.keys(nextErrors)[0];
-      const el = document.getElementById(firstError);
-      if (el) el.focus();
-      return;
-    }
-
-    // No backend: details stay local and are handed to WhatsApp on the next step.
-    setSubmittedData({ ...formData });
-  };
-
-  const handleReset = () => {
-    setSubmittedData(null);
-    setFormData(INITIAL_FORM);
-    setErrors({});
-  };
-
-  const fieldError = (name) =>
-    errors[name] ? (
-      <p id={`${name}-error`} role="alert" className="mt-2 flex items-center gap-1.5 text-xs font-semibold text-red-400">
-        <AlertCircle className="w-3.5 h-3.5" />
-        <span>{errors[name]}</span>
-      </p>
-    ) : null;
-
-  const inputClass = (name) =>
-    `${inputBase} ${
-      errors[name]
-        ? 'border-red-400/70 focus:border-red-400 focus:ring-red-400'
-        : 'border-white/15 focus:border-gold focus:ring-gold'
-    }`;
+  const featuredCard = GAME_CARDS[2] ?? GAME_CARDS[0];
+  const whatsappUrl = buildWhatsAppUrl();
 
   return (
-    <section id="order" className="relative py-20 sm:py-28 bg-charcoal">
-      <div className="gold-rule absolute top-0 inset-x-0" />
+    <section id="order" className="relative overflow-hidden bg-charcoal py-20 sm:py-28">
+      <div className="gold-rule absolute inset-x-0 top-0" />
 
-      <div className="max-w-3xl mx-auto px-5 sm:px-8">
-        <Reveal className="text-center mb-12">
-          <span className="inline-block text-xs font-extrabold tracking-[0.2em] text-gold uppercase mb-3">
-            اطلب الآن
-          </span>
-          <h2 className="text-3xl sm:text-4xl font-black text-ivory mb-4">
-            اطلب بطاقات <span dir="ltr" className="text-gold">GUESS</span> الخاصة بك
-          </h2>
-          <p className="text-muted text-base sm:text-lg max-w-xl mx-auto">
-            املأ النموذج ثم أرسل طلبك عبر واتساب، وسيتواصل معك فريق GUESS
-            لتأكيد التفاصيل.
-          </p>
-        </Reveal>
+      <img
+        src={HERO_BG}
+        alt=""
+        aria-hidden="true"
+        className="absolute inset-0 h-full w-full object-cover object-center opacity-10"
+        loading="lazy"
+      />
+      <div className="absolute inset-0 bg-gradient-to-b from-charcoal via-obsidian/80 to-charcoal" />
 
-        <Reveal delay={80}>
-          <div className="rounded-3xl bg-obsidian border border-gold/25 p-6 sm:p-10 shadow-2xl">
-            {submittedData ? (
-              <div className="text-center py-2 space-y-7">
-                <div className="w-16 h-16 rounded-full bg-gold/15 border border-gold/50 text-gold flex items-center justify-center mx-auto">
-                  <ShieldCheck className="w-8 h-8" />
-                </div>
+      <div className="relative z-10 mx-auto max-w-6xl px-5 sm:px-8">
+        <Reveal>
+          <div className="relative overflow-hidden rounded-[2rem] border border-gold/25 bg-obsidian/95 shadow-[0_35px_90px_-30px_rgba(0,0,0,0.95)]">
+            <div className="gold-rule absolute inset-x-0 top-0" />
+            <div className="absolute -left-20 -top-20 h-56 w-56 rounded-full border border-gold/10" />
+            <div className="absolute -left-10 -top-10 h-36 w-36 rounded-full border border-gold/10" />
 
-                <div className="space-y-3 max-w-lg mx-auto">
-                  <h3 className="text-xl sm:text-2xl font-black text-ivory leading-relaxed">
-                    شكراً لاهتمامكم بلعبة GUESS! سيتم فتح واتساب لإرسال طلبكم.
-                  </h3>
-                  <p className="text-sm sm:text-base text-muted leading-relaxed">
-                    بعد تأكيد الطلب، سنتواصل معكم قريباً لتقديم تفاصيل اللعبة
-                    وطريقة التوصيل.
-                  </p>
-                </div>
+            <div className="relative grid items-center gap-12 p-7 sm:p-11 lg:grid-cols-12 lg:p-14">
+              {/* Direct WhatsApp CTA */}
+              <div className="text-center lg:col-span-7 lg:text-right">
+                <span className="mb-5 inline-flex items-center gap-2 rounded-full border border-gold/35 bg-charcoal px-4 py-1.5 text-xs font-extrabold text-gold sm:text-sm">
+                  <span className="h-1.5 w-1.5 rounded-full bg-gold" />
+                  اطلب الآن
+                </span>
 
-                {/* Order summary */}
-                <div className="max-w-md mx-auto text-right rounded-2xl bg-charcoal border border-white/10 p-5 space-y-2.5 text-sm">
-                  <SummaryRow label="الاسم الكامل" value={submittedData.fullName} />
-                  <SummaryRow label="رقم الهاتف" value={submittedData.phone} ltr />
-                  <SummaryRow label="المدينة" value={submittedData.city} />
-                  <SummaryRow label="عدد النسخ" value={submittedData.quantity} gold />
-                  {submittedData.notes.trim() && (
-                    <div className="pt-2 border-t border-white/10">
-                      <span className="text-muted block mb-1">ملاحظات إضافية</span>
-                      <span className="text-ivory/85">{submittedData.notes}</span>
-                    </div>
-                  )}
-                </div>
+                <h2 className="mb-5 text-3xl font-black leading-[1.3] text-ivory sm:text-4xl lg:text-[2.75rem]">
+                  لعبتك على بُعد رسالة واحدة
+                </h2>
 
-                <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
-                  <a
-                    href={buildWhatsAppUrl(submittedData)}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="btn-sheen w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-full bg-gold text-obsidian font-extrabold hover:bg-gold-light transition-colors"
-                  >
-                    <MessageCircle className="w-4 h-4" />
-                    <span>إرسال الطلب عبر واتساب</span>
-                  </a>
-                  <button
-                    type="button"
-                    onClick={handleReset}
-                    className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-full border border-gold/40 text-ivory font-bold hover:border-gold hover:text-gold transition-colors"
-                  >
-                    <RotateCcw className="w-4 h-4" />
-                    <span>تقديم طلب آخر</span>
-                  </button>
-                </div>
-
-                <p className="text-xs text-muted">
-                  اضغط الزر أعلاه لفتح واتساب برسالة جاهزة، ثم اضغط إرسال بنفسك.
-                  لا يتم تأكيد الطلب إلا بعد تواصل فريق GUESS معك.
+                <p className="mx-auto mb-9 max-w-xl text-base leading-relaxed text-ivory/75 sm:text-lg lg:mx-0">
+                  تواصل مع فريق GUESS عبر واتساب للحصول على تفاصيل اللعبة والثمن
+                  وطريقة التوصيل.
                 </p>
-              </div>
-            ) : (
-              <form onSubmit={handleSubmit} noValidate className="space-y-5">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                  <div>
-                    <label htmlFor="fullName" className="block text-sm font-bold text-ivory/90 mb-2">
-                      الاسم الكامل <span className="text-gold">*</span>
-                    </label>
-                    <input
-                      id="fullName"
-                      name="fullName"
-                      type="text"
-                      autoComplete="name"
-                      required
-                      aria-required="true"
-                      aria-invalid={!!errors.fullName}
-                      aria-describedby={errors.fullName ? 'fullName-error' : undefined}
-                      value={formData.fullName}
-                      onChange={handleChange}
-                      placeholder="أدخل اسمك الكامل"
-                      className={inputClass('fullName')}
-                    />
-                    {fieldError('fullName')}
-                  </div>
 
-                  <div>
-                    <label htmlFor="phone" className="block text-sm font-bold text-ivory/90 mb-2">
-                      رقم الهاتف <span className="text-gold">*</span>
-                    </label>
-                    <input
-                      id="phone"
-                      name="phone"
-                      type="tel"
-                      autoComplete="tel"
-                      required
-                      aria-required="true"
-                      aria-invalid={!!errors.phone}
-                      aria-describedby={errors.phone ? 'phone-error' : undefined}
-                      dir="ltr"
-                      value={formData.phone}
-                      onChange={handleChange}
-                      placeholder="+212 6XX XXX XXX"
-                      className={`${inputClass('phone')} text-right`}
-                    />
-                    {fieldError('phone')}
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                  <div>
-                    <label htmlFor="city" className="block text-sm font-bold text-ivory/90 mb-2">
-                      المدينة <span className="text-gold">*</span>
-                    </label>
-                    <input
-                      id="city"
-                      name="city"
-                      type="text"
-                      autoComplete="address-level2"
-                      required
-                      aria-required="true"
-                      aria-invalid={!!errors.city}
-                      aria-describedby={errors.city ? 'city-error' : undefined}
-                      value={formData.city}
-                      onChange={handleChange}
-                      placeholder="مثال: الدار البيضاء، الرباط..."
-                      className={inputClass('city')}
-                    />
-                    {fieldError('city')}
-                  </div>
-
-                  <div>
-                    <label htmlFor="quantity" className="block text-sm font-bold text-ivory/90 mb-2">
-                      عدد النسخ المطلوبة <span className="text-gold">*</span>
-                    </label>
-                    <input
-                      id="quantity"
-                      name="quantity"
-                      type="number"
-                      min="1"
-                      max="99"
-                      step="1"
-                      required
-                      aria-required="true"
-                      aria-invalid={!!errors.quantity}
-                      aria-describedby={errors.quantity ? 'quantity-error' : undefined}
-                      value={formData.quantity}
-                      onChange={handleChange}
-                      className={inputClass('quantity')}
-                    />
-                    {fieldError('quantity')}
-                  </div>
-                </div>
-
-                <div>
-                  <label htmlFor="notes" className="block text-sm font-bold text-ivory/90 mb-2">
-                    ملاحظات إضافية{' '}
-                    <span className="text-muted font-normal">(اختياري)</span>
-                  </label>
-                  <textarea
-                    id="notes"
-                    name="notes"
-                    rows={3}
-                    value={formData.notes}
-                    onChange={handleChange}
-                    placeholder="أي تفاصيل إضافية حول طلبك أو التوصيل..."
-                    className={`${inputClass('notes')} resize-none`}
-                  />
-                </div>
-
-                <button
-                  type="submit"
-                  className="btn-sheen w-full inline-flex items-center justify-center gap-2.5 px-8 py-4 rounded-full bg-gold text-obsidian font-extrabold text-base hover:bg-gold-light transition-colors shadow-lg shadow-gold/15"
+                <a
+                  href={whatsappUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label="اطلب لعبتك عبر واتساب"
+                  className="btn-sheen inline-flex w-full items-center justify-center gap-3 rounded-full bg-gold px-8 py-4 text-base font-black text-obsidian shadow-[0_18px_45px_-12px_rgba(212,175,55,0.45)] transition-all duration-300 hover:-translate-y-0.5 hover:bg-gold-light focus:outline-none focus-visible:ring-2 focus-visible:ring-gold-light focus-visible:ring-offset-2 focus-visible:ring-offset-obsidian sm:w-auto sm:px-11 sm:py-5 sm:text-lg"
                 >
-                  <span>تأكيد الطلب عبر واتساب</span>
-                  <MessageCircle className="w-4 h-4" />
-                </button>
+                  <MessageCircle className="h-5 w-5 shrink-0 sm:h-6 sm:w-6" aria-hidden="true" />
+                  <span>اطلب لعبتك عبر واتساب</span>
+                </a>
+              </div>
 
-                <p className="text-center text-xs text-muted leading-relaxed">
-                  بالضغط على الزر سيتم فتح واتساب برسالة جاهزة لطلبك — لن يتم
-                  إرسال أي شيء تلقائياً.
-                </p>
-              </form>
-            )}
+              {/* Product visual */}
+              <div className="hidden justify-center md:flex lg:col-span-5">
+                <div className="relative w-60 sm:w-64 lg:w-72">
+                  <div className="absolute -inset-5 rounded-[2rem] border border-gold/15" />
+                  <div className="card-frame relative rotate-2 overflow-hidden rounded-3xl border border-gold/40 bg-charcoal p-2 shadow-[0_35px_70px_-20px_rgba(0,0,0,0.95)] transition-transform duration-500 hover:rotate-0">
+                    <img
+                      src={featuredCard.image}
+                      alt={`بطاقة ${featuredCard.nameAr} من لعبة GUESS`}
+                      className="block h-auto w-full rounded-2xl"
+                      loading="lazy"
+                    />
+                  </div>
+                  <div className="absolute -bottom-5 right-6 rounded-full bg-gold px-4 py-2 text-xs font-extrabold text-obsidian shadow-lg">
+                    ابدأ التحدي
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
         </Reveal>
       </div>
     </section>
-  );
-}
-
-function SummaryRow({ label, value, ltr = false, gold = false }) {
-  return (
-    <div className="flex justify-between gap-4">
-      <span className="text-muted shrink-0">{label}</span>
-      <span
-        dir={ltr ? 'ltr' : undefined}
-        className={`font-bold text-left ${gold ? 'text-gold' : 'text-ivory'}`}
-      >
-        {value}
-      </span>
-    </div>
   );
 }
